@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GESTOR NETPLAY - Controle Total</title>
+    
+    <!-- Stack Tecnológico -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/locale/pt-br.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        dark: { 900: '#000000', 800: '#111111', 700: '#222222', 600: '#333333' },
+                        primary: { 500: '#ef4444', 600: '#dc2626', 800: '#991b1b', 900: '#7f1d1d' }, 
+                        accent: { 500: '#10b981' } 
+                    },
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #000000; color: #ffffff; }
+        .blur-sensitive .privacy-mask { filter: blur(6px); transition: 0.3s; user-select: none; }
+        .blur-sensitive .privacy-mask:hover { filter: blur(0); }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #111111; }
+        ::-webkit-scrollbar-thumb { background: #333333; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #ef4444; }
+        .fade-in { animation: fadeIn 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .tab-active { border-bottom: 2px solid #ef4444; color: white; }
+        .tab-inactive { color: #888888; }
+        .input-field { width: 100%; background: #1a1a1a; border: 1px solid #333333; padding: 0.5rem; border-radius: 0.375rem; color: white; outline: none; transition: border-color 0.2s; }
+        .input-field:focus { border-color: #ef4444; }
+        .label { display: block; font-size: 0.75rem; color: #888888; margin-bottom: 0.25rem; }
+    </style>
+</head>
+<body class="h-screen flex overflow-hidden text-sm selection:bg-primary-500 selection:text-white">
+
+    <!-- Bloqueio PIN -->
+    <div id="pin-lock-screen" class="fixed inset-0 z-[100] bg-black flex flex-col items-center justify-center hidden">
+        <div class="text-center mb-6">
+            <i class="fa-solid fa-shield-halved text-4xl text-primary-500 mb-4"></i>
+            <h2 class="text-2xl font-bold tracking-widest text-white">GESTOR NETPLAY</h2>
+            <p class="text-gray-500 mt-2">Acesso Restrito</p>
+        </div>
+        <div class="flex gap-2">
+            <input type="password" id="pin-input" maxlength="4" class="bg-dark-800 border border-dark-600 rounded text-center text-2xl w-32 p-2 tracking-widest focus:border-primary-500 outline-none text-white">
+            <button onclick="unlockSystem()" class="bg-primary-600 hover:bg-primary-500 px-4 rounded text-white transition-colors"><i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <aside class="w-20 lg:w-64 bg-dark-800 border-r border-dark-700 flex flex-col justify-between shrink-0 transition-all duration-300">
+        <div>
+            <div class="h-16 flex items-center justify-center lg:justify-start lg:px-6 border-b border-dark-700">
+                <i class="fa-solid fa-play text-primary-500 text-xl"></i>
+                <span class="ml-3 font-bold text-lg hidden lg:block tracking-wide">GESTOR <span class="text-primary-500">NETPLAY</span></span>
+            </div>
+            <nav class="p-2 space-y-1 mt-4">
+                <button onclick="router('dashboard')" class="nav-item w-full flex items-center p-3 rounded-lg hover:bg-dark-700 text-gray-400 hover:text-white transition-colors group relative">
+                    <i class="fa-solid fa-chart-pie w-6 text-center group-hover:text-primary-500 transition-colors"></i>
+                    <span class="ml-3 hidden lg:block">Dashboard</span>
+                </button>
+                <button onclick="router('clients')" class="nav-item w-full flex items-center p-3 rounded-lg hover:bg-dark-700 text-gray-400 hover:text-white transition-colors group relative">
+                    <i class="fa-solid fa-users w-6 text-center group-hover:text-primary-500 transition-colors"></i>
+                    <span class="ml-3 hidden lg:block">Assinaturas</span>
+                </button>
+                <button onclick="router('finance')" class="nav-item w-full flex items-center p-3 rounded-lg hover:bg-dark-700 text-gray-400 hover:text-white transition-colors group relative">
+                    <i class="fa-solid fa-wallet w-6 text-center group-hover:text-primary-500 transition-colors"></i>
+                    <span class="ml-3 hidden lg:block">Financeiro</span>
+                </button>
+                <button onclick="router('reports')" class="nav-item w-full flex items-center p-3 rounded-lg hover:bg-dark-700 text-gray-400 hover:text-white transition-colors group relative">
+                    <i class="fa-solid fa-chart-line w-6 text-center group-hover:text-primary-500 transition-colors"></i>
+                    <span class="ml-3 hidden lg:block">Relatórios</span>
+                </button>
+                <button onclick="router('tools')" class="nav-item w-full flex items-center p-3 rounded-lg hover:bg-dark-700 text-gray-400 hover:text-white transition-colors group relative">
+                    <i class="fa-solid fa-toolbox w-6 text-center group-hover:text-primary-500 transition-colors"></i>
+                    <span class="ml-3 hidden lg:block">Ferramentas</span>
+                </button>
+            </nav>
+        </div>
+        <div class="p-2 border-t border-dark-700">
+             <button onclick="togglePrivacy()" class="w-full flex items-center justify-center lg:justify-start p-3 rounded-lg hover:bg-dark-700 text-gray-400 mb-1 hover:text-white transition-colors">
+                <i class="fa-solid fa-eye-slash w-6 text-center" id="privacy-icon"></i>
+                <span class="ml-3 hidden lg:block text-xs">Privacidade</span>
+            </button>
+            <button onclick="router('settings')" class="w-full flex items-center justify-center lg:justify-start p-3 rounded-lg hover:bg-dark-700 text-gray-400 hover:text-white transition-colors">
+                <i class="fa-solid fa-gear w-6 text-center"></i>
+                <span class="ml-3 hidden lg:block text-xs">Configurações</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="flex-1 flex flex-col min-w-0 bg-dark-900 relative">
+        <header class="h-16 border-b border-dark-700 flex items-center justify-between px-4 lg:px-8 bg-dark-800/80 backdrop-blur-md sticky top-0 z-30">
+            <h1 id="page-title" class="text-lg font-bold text-white flex items-center gap-2 tracking-wide">
+                <i class="fa-solid fa-rocket text-primary-500"></i> Visão Geral
+            </h1>
+            <div class="flex items-center gap-3">
+                <div class="hidden md:flex relative">
+                    <input type="text" id="global-search" onkeyup="globalSearch(this.value)" placeholder="Buscar cliente..." class="bg-dark-900 border border-dark-600 rounded-full py-1.5 pl-9 pr-4 text-xs w-64 focus:border-primary-500 outline-none text-white placeholder-gray-500 transition-colors focus:bg-dark-800">
+                    <i class="fa-solid fa-search absolute left-3 top-2 text-gray-500 text-xs"></i>
+                    <div id="search-results" class="hidden absolute top-10 right-0 w-80 bg-dark-800 border border-dark-600 rounded-lg shadow-2xl z-50 max-h-64 overflow-y-auto"></div>
+                </div>
+                <button onclick="openTransactionModal()" class="bg-primary-600 hover:bg-primary-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow-lg shadow-primary-900/50 flex items-center gap-2 transition-all">
+                    <i class="fa-solid fa-plus"></i> <span class="hidden sm:inline">Receita</span>
+                </button>
+                <button onclick="triggerPanic()" class="text-red-500 hover:text-white hover:bg-red-600 p-2 rounded-full transition-all" title="PÂNICO">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </button>
+            </div>
+        </header>
+        <div id="app-view" class="flex-1 overflow-y-auto p-4 lg:p-8 scroll-smooth pb-20"></div>
+    </main>
+
+    <!-- Modais -->
+    <div id="modal-backdrop" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 hidden flex items-center justify-center p-2 opacity-0 transition-opacity duration-300">
+        <div id="modal-panel" class="bg-dark-800 w-full max-w-4xl max-h-[90vh] rounded-xl border border-dark-600 shadow-2xl flex flex-col transform scale-95 transition-transform duration-300">
+            <div class="px-6 py-4 border-b border-dark-700 flex justify-between items-center bg-dark-800 rounded-t-xl sticky top-0 z-10">
+                <h3 id="modal-title" class="font-bold text-lg text-white">Título</h3>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-white transition-colors"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div id="modal-body" class="p-6 overflow-y-auto custom-scrollbar"></div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-6 right-6 flex items-center gap-3 bg-dark-800 border-l-4 border-primary-500 px-6 py-4 rounded shadow-2xl translate-y-24 transition-transform duration-300 z-[60] text-white">
+        <div id="toast-icon" class="text-primary-500 text-xl"><i class="fa-solid fa-check"></i></div>
+        <div>
+            <h4 id="toast-title" class="font-bold text-sm">Sucesso</h4>
+            <p id="toast-msg" class="text-xs text-gray-400">Operação realizada.</p>
+        </div>
+    </div>
+
+    <script>
+        // --- ESTADO GLOBAL ---
+        const DB_KEY = 'IPTV_PRO_DB_V2';
+        let store = {
+            clients: [], // {id, name, type: 'final'|'reseller', mac, app, connections, resellerServers ...}
+            transactions: [], 
+            recurring: [], 
+            servers: [], products: [], household: [], 
+            settings: { pin: null, whatsappTemplate: "Olá *{nome}*! Seu acesso vence hoje ({vencimento}).", privacy: false },
+            logs: []
+        };
+        let editingHouseId = null;
+        let clientTab = 'final';
+
+        // --- INICIALIZAÇÃO ---
+        window.onload = () => {
+            loadDB();
+            moment.locale('pt-br');
+            if(store.settings.pin) document.getElementById('pin-lock-screen').classList.remove('hidden');
+            else initApp();
+        };
+
+        function initApp() {
+            renderDashboard();
+            updatePrivacyUI();
+        }
+
+        function unlockSystem() {
+            if(document.getElementById('pin-input').value === store.settings.pin) {
+                document.getElementById('pin-lock-screen').classList.add('hidden');
+                initApp();
+            } else alert('PIN Incorreto');
+        }
+
+        // --- PERSISTÊNCIA ---
+        function loadDB() {
+            const raw = localStorage.getItem(DB_KEY);
+            if(raw) {
+                try {
+                    const data = JSON.parse(raw);
+                    store = { ...store, ...data };
+                    // Safe init
+                    if(!Array.isArray(store.products)) store.products = [];
+                    if(!Array.isArray(store.household)) store.household = [];
+                    if(!Array.isArray(store.recurring)) store.recurring = [];
+                    if(!Array.isArray(store.servers)) store.servers = [
+                        {id: 'srv1', name: 'Servidor Principal', costPerLine: 15.00},
+                        {id: 'srv2', name: 'Servidor P2P', costPerLine: 10.00}
+                    ];
+                    store.household.forEach(h => { if(!h.id) h.id = Date.now().toString() + Math.random().toString(36).substr(2, 5); });
+                    store.clients.forEach(c => { if(!c.type) c.type = 'final'; });
+                } catch(e) { console.error(e); }
+            }
+        }
+        function saveDB() { localStorage.setItem(DB_KEY, JSON.stringify(store)); }
+        
+        // --- ROTEADOR ---
+        function router(route) {
+            const view = document.getElementById('app-view');
+            const title = document.getElementById('page-title');
+            document.querySelectorAll('.nav-item').forEach(btn => {
+                btn.classList.remove('bg-primary-600/20', 'text-white');
+                if(btn.onclick.toString().includes(route)) btn.classList.add('bg-primary-600/20', 'text-white');
+            });
+
+            if(route === 'dashboard') { title.innerHTML = '<i class="fa-solid fa-chart-pie text-primary-500 mr-2"></i> Dashboard'; renderDashboard(); }
+            else if(route === 'clients') { title.innerHTML = '<i class="fa-solid fa-users text-primary-500 mr-2"></i> Assinaturas'; renderClients(); }
+            else if(route === 'finance') { title.innerHTML = '<i class="fa-solid fa-wallet text-primary-500 mr-2"></i> Financeiro'; renderFinance(); }
+            else if(route === 'reports') { title.innerHTML = '<i class="fa-solid fa-chart-line text-primary-500 mr-2"></i> Relatórios'; renderReports(); }
+            else if(route === 'tools') { title.innerHTML = '<i class="fa-solid fa-toolbox text-primary-500 mr-2"></i> Ferramentas'; renderTools(); }
+            else if(route === 'settings') { title.innerHTML = '<i class="fa-solid fa-gear text-primary-500 mr-2"></i> Configurações'; renderSettings(); }
+        }
+
+        // --- UTILS ---
+        function openModal(title, html) {
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-body').innerHTML = html;
+            const el = document.getElementById('modal-backdrop');
+            el.classList.remove('hidden');
+            setTimeout(() => { el.classList.remove('opacity-0'); el.querySelector('#modal-panel').classList.remove('scale-95'); }, 10);
+        }
+        function closeModal() {
+            const el = document.getElementById('modal-backdrop');
+            el.classList.add('opacity-0');
+            el.querySelector('#modal-panel').classList.add('scale-95');
+            setTimeout(() => el.classList.add('hidden'), 300);
+        }
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = msg;
+            t.classList.remove('translate-y-24');
+            setTimeout(() => t.classList.add('translate-y-24'), 3000);
+        }
+        function togglePrivacy() {
+            store.settings.privacy = !store.settings.privacy;
+            saveDB();
+            updatePrivacyUI();
+        }
+        function updatePrivacyUI() {
+            const icon = document.getElementById('privacy-icon');
+            if(store.settings.privacy) {
+                document.body.classList.add('blur-sensitive');
+                if(icon) { icon.classList.remove('fa-eye-slash'); icon.classList.add('fa-eye'); }
+            } else {
+                document.body.classList.remove('blur-sensitive');
+                if(icon) { icon.classList.add('fa-eye-slash'); icon.classList.remove('fa-eye'); }
+            }
+        }
+        function triggerPanic() { store.settings.privacy = true; updatePrivacyUI(); router('dashboard'); }
+        function sendWhatsapp(clientId) {
+            const c = store.clients.find(x => x.id === clientId);
+            if(!c) return;
+            let text = store.settings.whatsappTemplate
+                .replace('{nome}', c.name)
+                .replace('{vencimento}', moment(c.expiry).format('DD/MM'))
+                .replace('{user}', c.user || 'N/A')
+                .replace('{pass}', c.pass || '***')
+                .replace('{valor}', parseFloat(c.planValue).toFixed(2));
+            window.open(`https://wa.me/${c.phone}?text=${encodeURIComponent(text)}`, '_blank');
+        }
+
+        // --- CALCULO FINANCEIRO MENSAL ---
+        function getFinancials(range = 'month') {
+            const start = moment().startOf('month'); 
+            const end = moment().endOf('month');
+            
+            const trans = store.transactions.filter(t => moment(t.date).isBetween(start, end, 'day', '[]'));
+            const income = trans.filter(t => t.type === 'in' && !t.isPending).reduce((acc, t) => acc + t.amount, 0);
+            const expense = trans.filter(t => t.type === 'out').reduce((acc, t) => acc + t.amount, 0);
+            const pending = trans.filter(t => t.isPending).reduce((acc, t) => acc + t.amount, 0);
+            
+            // Custo Servidor (Somente Clientes Finais Ativos)
+            const activeClients = store.clients.filter(c => c.type === 'final' && ['active','paid','pending_payment'].includes(c.status));
+            const serverCosts = activeClients.reduce((acc, c) => {
+                const srv = store.servers.find(s => s.id === c.serverId);
+                return acc + (srv ? srv.costPerLine : 0);
+            }, 0);
+
+            return { income, expense, pending, serverCosts, realProfit: income - expense - serverCosts };
+        }
+
+        // --- DASHBOARD ---
+        function renderDashboard() {
+            const fin = getFinancials('month');
+            const monthName = moment().format('MMMM'); 
+            const capitalizedMonth = monthName.charAt(0).toUpperCase() + monthName.slice(1);
+            
+            const expiring = store.clients.filter(c => {
+                const diff = moment(c.expiry).diff(moment(), 'days');
+                return diff >= -5 && diff <= 3 && ['active','paid','pending_payment'].includes(c.status);
+            }).sort((a,b) => moment(a.expiry).diff(moment(b.expiry)));
+
+            // Recorrência
+            const mrr = store.clients.filter(c => ['active','paid'].includes(c.status)).reduce((acc, c) => acc + (c.planValue || 30), 0);
+            let projectedHouseExpenses = 0;
+            const limit30 = moment().add(30, 'days');
+            store.household.forEach(h => {
+                if(h.recurrence === 'once') return;
+                let d = moment(h.nextDate);
+                let add = h.recurrence === 'weekly' ? 7 : (h.recurrence === 'monthly' ? 30 : (h.recurrence === '3days' ? 3 : h.customDays));
+                let tempD = d.clone();
+                while(tempD.isBefore(limit30)) { projectedHouseExpenses += h.value; tempD.add(add, 'days'); }
+            });
+
+            document.getElementById('app-view').innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6 fade-in">
+                    <div class="bg-dark-800 p-5 rounded-xl border border-dark-700">
+                        <p class="text-xs text-gray-400 font-bold uppercase">Faturamento (${capitalizedMonth})</p>
+                        <h3 class="text-2xl font-bold text-white privacy-mask">R$ ${fin.income.toFixed(2)}</h3>
+                    </div>
+                    <div class="bg-dark-800 p-5 rounded-xl border border-dark-700">
+                        <p class="text-xs text-gray-400 font-bold uppercase">Lucro Real</p>
+                        <h3 class="text-2xl font-bold text-primary-500 privacy-mask">R$ ${fin.realProfit.toFixed(2)}</h3>
+                    </div>
+                    <div class="bg-dark-800 p-5 rounded-xl border border-dark-700">
+                        <p class="text-xs text-gray-400 font-bold uppercase">A Receber</p>
+                        <h3 class="text-2xl font-bold text-white privacy-mask">R$ ${fin.pending.toFixed(2)}</h3>
+                    </div>
+                    <div class="bg-dark-800 p-5 rounded-xl border border-dark-700">
+                        <p class="text-xs text-gray-400 font-bold uppercase">Clientes Ativos</p>
+                        <h3 class="text-2xl font-bold text-white">${store.clients.filter(c => ['active','paid'].includes(c.status)).length}</h3>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 bg-dark-800 rounded-xl border border-dark-700 flex flex-col h-[500px]">
+                        <div class="p-5 border-b border-dark-700 font-bold text-white">Vencimentos Próximos</div>
+                        <div class="flex-1 overflow-y-auto p-2 space-y-2 custom-scrollbar">
+                            ${expiring.map(c => {
+                                const days = moment(c.expiry).diff(moment(), 'days');
+                                const color = days < 0 ? 'text-red-500' : 'text-primary-400';
+                                return `<div class="flex justify-between p-3 bg-dark-900 rounded border border-dark-600 items-center">
+                                    <div><div class="font-bold text-white">${c.name}</div><div class="text-xs ${color}">${days < 0 ? 'Venceu' : 'Vence em ' + days + 'd'}</div></div>
+                                    <div class="flex gap-2">
+                                        <button onclick="sendWhatsapp('${c.id}')" class="p-2 bg-dark-700 hover:bg-dark-600 rounded text-white transition-colors"><i class="fa-brands fa-whatsapp text-green-500"></i></button>
+                                        <button onclick="quickRenew('${c.id}')" class="px-3 py-1 bg-primary-600 hover:bg-primary-500 rounded text-white text-xs font-bold transition-colors">Renovar</button>
+                                    </div>
+                                </div>`;
+                            }).join('')}
+                        </div>
+                    </div>
+                    <div class="bg-dark-800 rounded-xl border border-dark-700 p-5">
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                </div>
+            `;
+            
+            new Chart(document.getElementById('statusChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Ativos', 'Vencidos', 'Testes'],
+                    datasets: [{
+                        data: [
+                            store.clients.filter(c => ['active','paid'].includes(c.status)).length,
+                            store.clients.filter(c => moment(c.expiry).isBefore(moment())).length,
+                            store.clients.filter(c => c.status === 'trial').length
+                        ],
+                        backgroundColor: ['#ef4444', '#7f1d1d', '#9ca3af'], borderWidth: 0
+                    }]
+                },
+                options: { plugins: { legend: { position: 'bottom', labels: { color: '#9ca3af' } } } }
+            });
+        }
+
+        // --- CLIENTES ---
+        function setClientTab(tab) { clientTab = tab; renderClients(); }
+
+        function renderClients() {
+            const isFinal = clientTab === 'final';
+            document.getElementById('app-view').innerHTML = `
+                <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+                    <div class="flex bg-dark-800 rounded-lg p-1 border border-dark-700">
+                        <button onclick="setClientTab('final')" class="px-4 py-1.5 text-sm font-bold rounded-md transition-all ${isFinal ? 'bg-primary-600 text-white shadow' : 'text-gray-400 hover:text-white'}">Clientes Finais</button>
+                        <button onclick="setClientTab('reseller')" class="px-4 py-1.5 text-sm font-bold rounded-md transition-all ${!isFinal ? 'bg-primary-600 text-white shadow' : 'text-gray-400 hover:text-white'}">Revendedores</button>
+                    </div>
+                    <div class="flex gap-2 w-full md:w-auto">
+                        <input id="client-search" onkeyup="renderClientTable()" placeholder="Filtrar..." class="bg-dark-800 border border-dark-600 rounded-lg px-4 py-2 text-sm w-full md:w-64 focus:border-primary-500 outline-none text-white">
+                        <button onclick="editClient()" class="bg-primary-600 hover:bg-primary-500 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-lg w-full md:w-auto transition-colors">+ Novo</button>
+                    </div>
+                </div>
+                <div class="bg-dark-800 rounded-xl border border-dark-700 overflow-hidden shadow-lg">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-dark-900 text-xs text-gray-400 uppercase"><tr><th class="p-4">Nome</th><th class="p-4">${isFinal ? 'MAC / App / Telas' : 'Servidores Gerenciados'}</th><th class="p-4 text-center">Vencimento</th><th class="p-4 text-center">Status</th><th class="p-4 text-right">Ações</th></tr></thead>
+                            <tbody id="client-table-body" class="divide-y divide-dark-700 text-sm text-gray-300"></tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+            renderClientTable();
+        }
+
+        function renderClientTable() {
+            const search = document.getElementById('client-search')?.value.toLowerCase() || '';
+            const isFinal = clientTab === 'final';
+            const filtered = store.clients.filter(c => (c.type === clientTab || (!c.type && isFinal)) && c.name.toLowerCase().includes(search));
+            
+            document.getElementById('client-table-body').innerHTML = filtered.map(c => {
+                const diff = moment(c.expiry).diff(moment(), 'days');
+                let statusBadge = diff < 0 ? '<span class="text-red-500 font-bold">Vencido</span>' : `<span class="text-primary-500 font-bold">${diff}d</span>`;
+                if(c.status === 'blocked') statusBadge = '<span class="text-gray-500">Bloqueado</span>';
+                
+                // Coluna Central Dinâmica
+                let midCol = '';
+                if (isFinal) {
+                    midCol = `<div class="flex flex-col gap-1 text-xs">
+                        ${c.mac ? `<span class="font-mono text-gray-400"><i class="fa-solid fa-microchip mr-1"></i>${c.mac}</span>` : ''}
+                        ${c.app ? `<span class="text-gray-400"><i class="fa-brands fa-android mr-1"></i>${c.app}</span>` : ''}
+                        <span class="text-primary-500 font-bold"><i class="fa-solid fa-tv mr-1"></i>${c.connections || 1} Telas</span>
+                    </div>`;
+                } else {
+                    const srvList = c.resellerServers ? c.resellerServers.split('\n').map(s => `<span class="bg-dark-900 px-2 py-0.5 rounded text-[10px] border border-dark-600 text-gray-300">${s}</span>`).join(' ') : '<span class="text-gray-600 italic">Nenhum</span>';
+                    midCol = `<div class="flex flex-wrap gap-1">${srvList}</div>`;
+                }
+
+                return `
+                <tr class="hover:bg-dark-700 transition">
+                    <td class="p-4"><div class="font-bold text-white">${c.name}</div><div class="text-xs text-gray-500">${c.phone||''}</div></td>
+                    <td class="p-4">${midCol}</td>
+                    <td class="p-4 text-center font-mono text-gray-400">${moment(c.expiry).format('DD/MM')}</td>
+                    <td class="p-4 text-center text-xs">${statusBadge}</td>
+                    <td class="p-4 text-right flex justify-end gap-2">
+                        <button onclick="quickRenew('${c.id}')" class="text-primary-500 hover:text-white p-2 transition-colors" title="Renovar"><i class="fa-solid fa-rotate"></i></button>
+                        <button onclick="editClient('${c.id}')" class="text-gray-400 hover:text-white p-2"><i class="fa-solid fa-pen"></i></button>
+                        <button onclick="deleteClient('${c.id}')" class="text-gray-500 hover:text-red-500 p-2"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        // --- RENOVAÇÃO SIMPLIFICADA ---
+        function quickRenew(id) {
+            const client = store.clients.find(c => c.id === id);
+            const html = `
+                <div class="space-y-4">
+                    <p class="text-white">Renovar <b>${client.name}</b> por +30 dias?</p>
+                    <div><label class="label">Valor a cobrar</label><input id="renew-val" type="number" value="${client.planValue}" class="input-field text-xl font-bold text-primary-500"></div>
+                    <button onclick="processRenew('${id}')" class="w-full bg-primary-600 hover:bg-primary-500 p-3 rounded text-white font-bold transition-colors">Confirmar Pagamento e Renovação</button>
+                </div>
+            `;
+            openModal('Renovação', html);
+        }
+
+        function processRenew(id) {
+            const val = parseFloat(document.getElementById('renew-val').value);
+            const c = store.clients.find(x => x.id === id);
+            
+            // Regra: Renovação sempre ativa o cliente e confirma pagamento
+            c.expiry = moment(c.expiry).isBefore(moment()) ? moment().add(30,'d').format('YYYY-MM-DD') : moment(c.expiry).add(30,'d').format('YYYY-MM-DD');
+            c.status = 'active'; 
+            
+            store.transactions.push({
+                id: Date.now().toString(),
+                type: 'in',
+                amount: val,
+                desc: `Renovação ${c.name}`,
+                category: 'Mensalidade',
+                date: moment().format('YYYY-MM-DD'),
+                isPending: false, // CONFIRMADO
+                method: 'Dinheiro'
+            });
+            saveDB();
+            closeModal();
+            if(document.getElementById('page-title').innerText.includes('Dashboard')) renderDashboard(); else renderClients();
+            showToast('Renovado e Confirmado!');
+        }
+
+        // --- CRUD CLIENTE (COM SEPARAÇÃO DE CAMPOS) ---
+        function editClient(id = null) {
+            const client = id ? store.clients.find(c => c.id === id) : { status: 'active', planValue: 30, type: clientTab, connections: 1 };
+            const isReseller = client.type === 'reseller';
+
+            const modalHtml = `
+                <form onsubmit="saveClient(event, '${id || ''}')" class="space-y-4">
+                    <div class="flex gap-4 mb-4 border-b border-dark-700 pb-2">
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="type" value="final" ${!isReseller?'checked':''} onchange="document.getElementById('tech-fields').classList.remove('hidden'); document.getElementById('reseller-fields').classList.add('hidden');" class="accent-primary-500"><span class="text-sm font-bold text-gray-300">Cliente Final</span></label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="type" value="reseller" ${isReseller?'checked':''} onchange="document.getElementById('tech-fields').classList.add('hidden'); document.getElementById('reseller-fields').classList.remove('hidden');" class="accent-primary-500"><span class="text-sm font-bold text-gray-300">Revendedor</span></label>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4"><input name="name" value="${client.name||''}" required placeholder="Nome" class="input-field"><input name="phone" value="${client.phone||''}" placeholder="WhatsApp" class="input-field"></div>
+                    
+                    <!-- Campos Finais -->
+                    <div id="tech-fields" class="${isReseller ? 'hidden' : ''} space-y-4 border border-dark-700 p-3 rounded-lg bg-dark-900/50">
+                        <h4 class="text-xs font-bold text-primary-500 uppercase">Dados Técnicos</h4>
+                        <div class="grid grid-cols-2 gap-4"><input name="user" value="${client.user||''}" placeholder="User" class="input-field"><input name="pass" value="${client.pass||''}" placeholder="Senha" class="input-field"></div>
+                        <div class="grid grid-cols-3 gap-4">
+                            <input name="mac" value="${client.mac||''}" placeholder="MAC Address" class="input-field col-span-2 font-mono">
+                            <input name="connections" type="number" value="${client.connections||1}" placeholder="Telas" class="input-field text-center font-bold">
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <input name="app" value="${client.app||''}" placeholder="App Utilizado" class="input-field">
+                            <select name="serverId" class="input-field">${store.servers.map(s => `<option value="${s.id}" ${client.serverId===s.id?'selected':''}>${s.name}</option>`).join('')}</select>
+                        </div>
+                    </div>
+
+                    <!-- Campos Revenda -->
+                    <div id="reseller-fields" class="${!isReseller ? 'hidden' : ''} space-y-4 border border-dark-700 p-3 rounded-lg bg-dark-900/50">
+                        <h4 class="text-xs font-bold text-white uppercase">Dados de Revenda</h4>
+                        <div><label class="label">Servidores (Um por linha)</label><textarea name="resellerServers" class="input-field h-24" placeholder="Ex: Painel P2P&#10;Servidor Hybrid">${client.resellerServers||''}</textarea></div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4"><input name="planValue" type="number" step="0.01" value="${client.planValue}" class="input-field text-primary-500 font-bold" placeholder="Valor"><input name="expiry" type="date" value="${client.expiry ? moment(client.expiry).format('YYYY-MM-DD') : moment().add(30,'d').format('YYYY-MM-DD')}" class="input-field"></div>
+                    <select name="status" class="input-field font-bold"><option value="active" ${client.status==='active'?'selected':''}>Ativo</option><option value="paid" ${client.status==='paid'?'selected':''}>Pago</option><option value="pending_payment" ${client.status==='pending_payment'?'selected':''}>Fatura em Aberto</option><option value="trial" ${client.status==='trial'?'selected':''}>Teste</option><option value="blocked" ${client.status==='blocked'?'selected':''}>Bloqueado</option></select>
+                    <button type="submit" class="w-full bg-primary-600 hover:bg-primary-500 p-2 rounded text-white font-bold transition-colors">Salvar Dados</button>
+                </form>
+            `;
+            openModal(id ? `Editar ${client.name}` : 'Novo Cadastro', modalHtml);
+        }
+
+        function saveClient(e, id) {
+            e.preventDefault();
+            const data = Object.fromEntries(new FormData(e.target));
+            data.planValue = parseFloat(data.planValue);
+            data.connections = parseInt(data.connections) || 1;
+            
+            if(id) {
+                const idx = store.clients.findIndex(c => c.id === id);
+                store.clients[idx] = { ...store.clients[idx], ...data };
+            } else {
+                store.clients.push({ id: Date.now().toString(), ...data });
+                if(data.planValue > 0 && data.status !== 'trial') {
+                    store.transactions.push({
+                        id: Date.now().toString(), type: 'in', amount: data.planValue, category: 'Adesão',
+                        date: moment().format('YYYY-MM-DD'), desc: `Cadastro: ${data.name}`, isPending: data.status === 'pending_payment'
+                    });
+                }
+            }
+            saveDB(); closeModal(); renderClients(); showToast('Salvo!');
+        }
+        
+        function deleteClient(id) {
+            if(confirm('Excluir cadastro?')) { store.clients = store.clients.filter(c => c.id !== id); saveDB(); renderClients(); }
+        }
+
+        // --- RELATÓRIOS (BI) ---
+        function renderReports() {
+            const fin = getFinancials('year');
+            const arpu = store.clients.length > 0 ? (fin.income / store.clients.length) : 0;
+            
+            // Cálculos para os novos gráficos
+            const today = moment();
+            
+            // 1. Dados Diários (Mês Atual)
+            const daysInMonth = today.daysInMonth();
+            const dailyLabels = [];
+            const dailyIn = [];
+            const dailyOut = [];
+            
+            for(let i = 1; i <= daysInMonth; i++) {
+                const dayDate = today.clone().date(i);
+                if(dayDate.isAfter(today)) break; // Não mostrar futuro no gráfico diário
+                
+                dailyLabels.push(i.toString());
+                
+                dailyIn.push(store.transactions.filter(t => t.type === 'in' && moment(t.date).isSame(dayDate, 'day')).reduce((a,b)=>a+b.amount,0));
+                dailyOut.push(store.transactions.filter(t => t.type === 'out' && moment(t.date).isSame(dayDate, 'day')).reduce((a,b)=>a+b.amount,0));
+            }
+
+            // 2. Dados Trimestrais (Ano Atual)
+            const quarterLabels = ['Q1 (Jan-Mar)', 'Q2 (Abr-Jun)', 'Q3 (Jul-Set)', 'Q4 (Out-Dez)'];
+            const quarterIn = [0, 0, 0, 0];
+            const quarterOut = [0, 0, 0, 0];
+            
+            store.transactions.forEach(t => {
+                const tDate = moment(t.date);
+                if(tDate.isSame(today, 'year')) {
+                    const q = tDate.quarter() - 1; // 0 a 3
+                    if(t.type === 'in') quarterIn[q] += t.amount;
+                    if(t.type === 'out') quarterOut[q] += t.amount;
+                }
+            });
+
+            // 3. Dados Anuais (Últimos 12 Meses) - Mantido
+            const annualLabels = [];
+            const annualIn = [];
+            const annualOut = [];
+            for(let i=11; i>=0; i--) {
+                const d = moment().subtract(i, 'months');
+                annualLabels.push(d.format('MMM'));
+                const mStart = d.clone().startOf('month');
+                const mEnd = d.clone().endOf('month');
+                annualIn.push(store.transactions.filter(t => t.type === 'in' && moment(t.date).isBetween(mStart, mEnd)).reduce((a,b)=>a+b.amount,0));
+                annualOut.push(store.transactions.filter(t => t.type === 'out' && moment(t.date).isBetween(mStart, mEnd)).reduce((a,b)=>a+b.amount,0));
+            }
+
+            document.getElementById('app-view').innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8 fade-in">
+                    <div class="bg-dark-800 p-6 rounded-xl border border-dark-700">
+                        <h4 class="text-gray-400 text-xs font-bold uppercase">ARPU (Ticket Médio)</h4>
+                        <div class="text-3xl font-bold text-white mt-2 privacy-mask">R$ ${arpu.toFixed(2)}</div>
+                    </div>
+                    <div class="bg-dark-800 p-6 rounded-xl border border-dark-700">
+                        <h4 class="text-gray-400 text-xs font-bold uppercase">Receita Anual</h4>
+                        <div class="text-3xl font-bold text-primary-500 mt-2 privacy-mask">R$ ${quarterIn.reduce((a,b)=>a+b,0).toFixed(2)}</div>
+                    </div>
+                    <div class="bg-dark-800 p-6 rounded-xl border border-dark-700">
+                        <h4 class="text-gray-400 text-xs font-bold uppercase">Despesa Anual</h4>
+                        <div class="text-3xl font-bold text-white mt-2 privacy-mask">R$ ${quarterOut.reduce((a,b)=>a+b,0).toFixed(2)}</div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6 fade-in">
+                    <div class="bg-dark-800 p-6 rounded-xl border border-dark-700">
+                        <h4 class="font-bold text-white mb-4 text-sm uppercase text-gray-400">Fluxo Diário (Mês Atual)</h4>
+                        <canvas id="dailyChart" height="200"></canvas>
+                    </div>
+                    <div class="bg-dark-800 p-6 rounded-xl border border-dark-700">
+                        <h4 class="font-bold text-white mb-4 text-sm uppercase text-gray-400">Fluxo Trimestral (Ano Atual)</h4>
+                        <canvas id="quarterChart" height="200"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-dark-800 p-6 rounded-xl border border-dark-700 fade-in">
+                    <h4 class="font-bold text-white mb-4 text-sm uppercase text-gray-400">Fluxo Anual (Histórico)</h4>
+                    <canvas id="annualChart" height="100"></canvas>
+                </div>
+            `;
+            
+            // Chart Configs
+            const commonOptions = { responsive: true, scales: { x: { grid: { display: false, color: '#333333' }, ticks: { color: '#888888' } }, y: { grid: { color: '#333333' }, ticks: { color: '#888888' } } }, plugins: { legend: { labels: { color: '#cccccc' } } } };
+
+            // 1. Gráfico Diário (Linha para melhor visualização de tendência)
+            new Chart(document.getElementById('dailyChart'), {
+                type: 'line',
+                data: { 
+                    labels: dailyLabels, 
+                    datasets: [
+                        { label: 'Entradas', data: dailyIn, borderColor: '#ef4444', backgroundColor: '#ef4444', tension: 0.4, fill: false }, 
+                        { label: 'Saídas', data: dailyOut, borderColor: '#ffffff', backgroundColor: '#ffffff', tension: 0.4, fill: false }
+                    ] 
+                },
+                options: commonOptions
+            });
+
+            // 2. Gráfico Trimestral (Barras)
+            new Chart(document.getElementById('quarterChart'), {
+                type: 'bar',
+                data: { 
+                    labels: quarterLabels, 
+                    datasets: [
+                        { label: 'Entradas', data: quarterIn, backgroundColor: '#ef4444', borderRadius: 4 }, 
+                        { label: 'Saídas', data: quarterOut, backgroundColor: '#ffffff', borderRadius: 4 }
+                    ] 
+                },
+                options: commonOptions
+            });
+
+            // 3. Gráfico Anual (Barras)
+            new Chart(document.getElementById('annualChart'), {
+                type: 'bar',
+                data: { 
+                    labels: annualLabels, 
+                    datasets: [
+                        { label: 'Entradas', data: annualIn, backgroundColor: '#ef4444', borderRadius: 4 }, 
+                        { label: 'Saídas', data: annualOut, backgroundColor: '#ffffff', borderRadius: 4 }
+                    ] 
+                },
+                options: commonOptions
+            });
+        }
+
+        // --- FINANCEIRO ---
+        function renderFinance() {
+            const fin = getFinancials('month');
+            document.getElementById('app-view').innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                    <div class="bg-dark-800 p-5 rounded-xl border border-dark-700"><p class="text-gray-400 text-xs font-bold">Entradas</p><h3 class="text-2xl font-bold text-primary-500 privacy-mask">R$ ${fin.income.toFixed(2)}</h3></div>
+                    <div class="bg-dark-800 p-5 rounded-xl border border-dark-700"><p class="text-gray-400 text-xs font-bold">Saídas</p><h3 class="text-2xl font-bold text-white privacy-mask">R$ ${fin.expense.toFixed(2)}</h3></div>
+                    <div class="bg-dark-800 p-5 rounded-xl border border-dark-700"><p class="text-gray-400 text-xs font-bold">Saldo</p><h3 class="text-2xl font-bold text-primary-500 privacy-mask">R$ ${(fin.income - fin.expense).toFixed(2)}</h3></div>
+                </div>
+                <div class="bg-dark-800 rounded-xl border border-dark-700 overflow-hidden">
+                    <div class="p-4 border-b border-dark-700 flex justify-between"><h3 class="font-bold text-white">Extrato</h3><button onclick="openTransactionModal()" class="bg-primary-600 px-3 py-1 rounded text-xs text-white font-bold transition-colors hover:bg-primary-500">Novo Lançamento</button></div>
+                    <table class="w-full text-left text-sm text-gray-300"><thead class="bg-dark-900 text-xs text-gray-400"><tr><th class="p-4">Data</th><th class="p-4">Desc</th><th class="p-4 text-right">Valor</th><th class="p-4 text-right">Ação</th></tr></thead>
+                    <tbody>${store.transactions.sort((a,b)=>new Date(b.date)-new Date(a.date)).map(t=>`
+                        <tr class="hover:bg-dark-700 transition"><td class="p-4 font-mono">${moment(t.date).format('DD/MM')}</td><td class="p-4">${t.desc} <span class="text-xs bg-dark-900 px-1 rounded border border-dark-600">${t.category}</span></td><td class="p-4 text-right font-bold ${t.type==='in'?'text-primary-500':'text-white'} privacy-mask">${t.type==='in'?'+':'-'} ${t.amount.toFixed(2)}</td><td class="p-4 text-right"><button onclick="deleteTransaction('${t.id}')" class="text-red-500 hover:text-white transition-colors"><i class="fa-solid fa-trash"></i></button></td></tr>
+                    `).join('')}</tbody></table>
+                </div>
+            `;
+        }
+
+        function openTransactionModal() {
+            const html = `
+                <form onsubmit="saveTransaction(event)" class="space-y-4">
+                    <div class="flex gap-4 p-1 bg-dark-900 rounded"><label class="flex-1 text-center cursor-pointer text-gray-300 font-bold hover:text-white transition-colors"><input type="radio" name="type" value="in" checked class="accent-primary-500"> Entrada</label><label class="flex-1 text-center cursor-pointer text-gray-300 font-bold hover:text-white transition-colors"><input type="radio" name="type" value="out" class="accent-primary-500"> Saída</label></div>
+                    <input name="desc" required placeholder="Descrição" class="input-field">
+                    <div class="grid grid-cols-2 gap-4"><input name="amount" type="number" step="0.01" required class="input-field" placeholder="0.00"><input name="date" type="date" value="${moment().format('YYYY-MM-DD')}" class="input-field"></div>
+                    <select name="category" class="input-field"><option value="Venda">Venda</option><option value="Servidor">Servidor</option><option value="Outros">Outros</option></select>
+                    <button type="submit" class="w-full bg-primary-600 p-2 rounded text-white font-bold hover:bg-primary-500 transition-colors">Salvar</button>
+                </form>
+            `;
+            openModal('Novo Lançamento', html);
+        }
+
+        function saveTransaction(e) {
+            e.preventDefault();
+            const data = Object.fromEntries(new FormData(e.target));
+            store.transactions.push({ id: Date.now().toString(), ...data, amount: parseFloat(data.amount), isPending: false });
+            saveDB();
+            closeModal();
+            renderFinance();
+        }
+
+        function deleteTransaction(id) {
+            if(confirm('Apagar?')) { store.transactions = store.transactions.filter(t => t.id !== id); saveDB(); renderFinance(); }
+        }
+
+        // --- FERRAMENTAS ---
+        function renderTools() {
+            const today = moment();
+            
+            // 1. Realizado (Mês)
+            const realized = store.transactions.filter(t => t.type === 'in' && moment(t.date).isSame(today, 'month')).reduce((a,b)=>a+b.amount,0);
+            
+            // 2. Faixas de Dias (Com base nos vencimentos dos clientes, independente do mês, perfil de entrada)
+            // OU especificamente para o mês corrente como foi pedido: "o quanto eu recebo entre..."
+            const ranges = { '1-5': 0, '6-10': 0, '11-15': 0, '16-21': 0, '22-31': 0 };
+            const mEnd = moment().endOf('month');
+            let future = 0;
+
+            store.clients.forEach(c => {
+                if(c.status === 'blocked' || c.status === 'trial') return;
+                const d = moment(c.expiry);
+                const day = d.date();
+                const val = c.planValue || 0;
+
+                // Perfil de recebimento (Geral/Mês)
+                if (day >= 1 && day <= 5) ranges['1-5'] += val;
+                else if (day >= 6 && day <= 10) ranges['6-10'] += val;
+                else if (day >= 11 && day <= 15) ranges['11-15'] += val;
+                else if (day >= 16 && day <= 21) ranges['16-21'] += val;
+                else if (day >= 22) ranges['22-31'] += val;
+
+                // Futuro para projeção (Restante do mês)
+                if(d.isSameOrAfter(today, 'day') && d.isSameOrBefore(mEnd, 'day')) {
+                    future += val;
+                }
+            });
+
+            const projected = realized + future;
+            const progress = projected > 0 ? (realized / projected) * 100 : 0;
+
+            // Próximos 7, 14, 30 dias (Forecast)
+            let next7 = 0, next14 = 0, next30 = 0;
+            const date7 = moment().add(7, 'days');
+            const date14 = moment().add(14, 'days');
+            const date30 = moment().add(30, 'days');
+            
+            store.clients.forEach(c => {
+                 if(c.status === 'blocked' || c.status === 'trial') return;
+                 const d = moment(c.expiry);
+                 if(d.isSameOrAfter(today, 'day')) {
+                     const val = c.planValue || 0;
+                     if(d.isSameOrBefore(date7)) next7 += val;
+                     if(d.isSameOrBefore(date14)) next14 += val;
+                     if(d.isSameOrBefore(date30)) next30 += val;
+                 }
+            });
+
+            document.getElementById('app-view').innerHTML = `
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 fade-in">
+                    <div class="bg-dark-800 p-6 rounded-xl border border-dark-700">
+                        <h3 class="font-bold text-lg mb-4 text-white">Previsão Mensal</h3>
+                        
+                        <!-- Barra de Progresso Realizado vs Projetado -->
+                        <div class="mb-6">
+                            <div class="flex justify-between text-sm mb-1 text-gray-400">
+                                <span>Progresso da Meta</span>
+                                <span>${progress.toFixed(0)}%</span>
+                            </div>
+                            <div class="w-full bg-dark-900 rounded-full h-4 border border-dark-600 relative overflow-hidden">
+                                <div class="bg-primary-600 h-full rounded-full transition-all duration-1000" style="width: ${progress}%"></div>
+                            </div>
+                            <div class="flex justify-between mt-2 text-xs">
+                                <div class="text-primary-500 font-bold">Realizado: R$ ${realized.toFixed(2)}</div>
+                                <div class="text-white font-bold">Projetado: R$ ${projected.toFixed(2)}</div>
+                            </div>
+                        </div>
+
+                        <!-- Distribuição por Faixa -->
+                        <div class="mb-6 border-t border-dark-600 pt-4">
+                            <h4 class="text-xs text-gray-400 font-bold uppercase mb-3">Distribuição por Período (Perfil)</h4>
+                            <div class="space-y-2">
+                                ${Object.entries(ranges).map(([k, v]) => `
+                                    <div class="flex justify-between items-center text-xs">
+                                        <span class="text-gray-300 w-12">${k}</span>
+                                        <div class="flex-1 mx-2 bg-dark-900 rounded-full h-1.5"><div class="bg-white h-1.5 rounded-full" style="width: ${(v/(projected||1))*100}%"></div></div>
+                                        <span class="text-white font-bold privacy-mask">R$ ${v.toFixed(2)}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <!-- Próximos Vencimentos -->
+                        <div class="border-t border-dark-600 pt-4">
+                            <h4 class="text-xs text-gray-400 font-bold uppercase mb-3">Previsão de Recebimento (Futuro)</h4>
+                            <div class="grid grid-cols-3 gap-2 text-center">
+                                <div class="bg-dark-900 p-2 rounded border border-dark-600"><div class="text-[10px] text-gray-500">7 Dias</div><div class="text-primary-500 font-bold privacy-mask">R$ ${next7.toFixed(2)}</div></div>
+                                <div class="bg-dark-900 p-2 rounded border border-dark-600"><div class="text-[10px] text-gray-500">14 Dias</div><div class="text-white font-bold privacy-mask">R$ ${next14.toFixed(2)}</div></div>
+                                <div class="bg-dark-900 p-2 rounded border border-dark-600"><div class="text-[10px] text-gray-500">30 Dias</div><div class="text-emerald-500 font-bold privacy-mask">R$ ${next30.toFixed(2)}</div></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-dark-800 p-6 rounded-xl border border-dark-700 h-96 flex flex-col">
+                        <div class="flex justify-between mb-4"><h3 class="font-bold text-lg text-white">Meus Produtos</h3><span class="text-xs text-gray-500">${store.products.length} itens</span></div>
+                        <form onsubmit="event.preventDefault(); addProduct();" class="bg-dark-900 p-3 rounded mb-4 flex gap-2"><input id="prod-name" placeholder="Nome" class="input-field text-sm"><input id="prod-price" type="tel" placeholder="R$ 0,00" class="input-field w-24 text-sm"><button type="submit" class="bg-primary-600 px-3 rounded text-white">+</button></form>
+                        <div class="flex-1 overflow-y-auto space-y-2 custom-scrollbar">${store.products.map(p=>`<div class="flex justify-between bg-dark-700/40 p-2 rounded border border-dark-700"><span>${p.name}</span><div class="flex gap-2"><span class="text-primary-500 font-bold">R$ ${p.price.toFixed(2)}</span><button onclick="deleteProduct('${p.id}')" class="text-red-500 hover:text-red-400"><i class="fa-solid fa-trash"></i></button></div></div>`).join('')}</div>
+                    </div>
+
+                    <div class="bg-dark-800 p-6 rounded-xl border border-dark-700 lg:col-span-2">
+                        <div class="flex justify-between mb-4"><h3 class="font-bold text-lg text-white">Gestão Doméstica</h3><div><button onclick="showHouseProjection()" class="bg-dark-700 text-white px-3 py-1 rounded text-xs mr-2 hover:bg-dark-600 transition-colors">Projeção</button><button onclick="resetHouseForm()" class="bg-primary-600 text-white px-3 py-1 rounded text-xs hover:bg-primary-500 transition-colors">+ Conta</button></div></div>
+                        <div id="house-form" class="hidden mb-4 p-4 bg-dark-900 rounded border border-dark-600 grid grid-cols-1 md:grid-cols-4 gap-2">
+                            <input id="house-desc" placeholder="Descrição" class="input-field md:col-span-2"><input id="house-val" placeholder="Valor" class="input-field">
+                            <select id="house-rec" class="input-field text-sm" onchange="document.getElementById('house-custom-days').classList.toggle('hidden', this.value !== 'custom')">
+                                <option value="once">Única</option>
+                                <option value="weekly">Semanal</option>
+                                <option value="monthly">Mensal</option>
+                                <option value="custom">Personalizado (Dias)</option>
+                            </select>
+                            <input id="house-custom-days" type="number" placeholder="Dias" class="input-field text-sm hidden w-20">
+                            <button onclick="addHouseExpense()" id="house-btn-save" class="bg-primary-600 text-white p-2 rounded md:col-span-4 font-bold hover:bg-primary-500 transition-colors">Salvar</button>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            ${store.household.sort((a,b)=>new Date(a.nextDate)-new Date(b.nextDate)).map(h=>`
+                                <div class="bg-dark-900 p-3 rounded border border-dark-600 group hover:border-primary-500/50 transition-all">
+                                    <div class="flex justify-between"><div><div class="font-bold text-white">${h.name}</div><div class="text-xs text-gray-500">${h.recurrence === 'custom' ? 'Cada ' + h.customDays + ' dias' : h.recurrence}</div></div><div class="text-right text-white font-bold privacy-mask">R$ ${h.value.toFixed(2)}<div class="text-[10px] text-gray-400">${moment(h.nextDate).format('DD/MM')}</div></div></div>
+                                    <div class="flex gap-2 mt-2 pt-2 border-t border-dark-700">
+                                        <button onclick="payHouseExpense('${h.id}')" class="flex-1 bg-dark-800 hover:bg-primary-600 text-gray-300 py-1 rounded text-xs transition-colors">Pagar</button>
+                                        <button onclick="editHouseExpense('${h.id}')" class="w-8 bg-dark-800 hover:bg-white hover:text-black text-gray-300 py-1 rounded text-xs transition-colors"><i class="fa-solid fa-pen"></i></button>
+                                        <button onclick="deleteHouseExpense('${h.id}')" class="w-8 bg-dark-800 hover:bg-red-600 text-gray-300 py-1 rounded text-xs transition-colors"><i class="fa-solid fa-trash"></i></button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Logica Produtos
+        function addProduct() {
+            const name = document.getElementById('prod-name').value;
+            let price = parseFloat(document.getElementById('prod-price').value.replace(',','.'));
+            if(!name || isNaN(price)) return alert('Dados inválidos');
+            store.products.push({ id: Date.now().toString(), name, price });
+            saveDB(); renderTools();
+            setTimeout(()=>document.getElementById('prod-name').focus(), 50);
+        }
+        function deleteProduct(id) { if(confirm('Apagar?')) { store.products = store.products.filter(p=>p.id!==id); saveDB(); renderTools(); } }
+
+        // Logica Casa
+        function resetHouseForm() {
+            editingHouseId = null;
+            document.getElementById('house-desc').value = ''; document.getElementById('house-val').value = '';
+            document.getElementById('house-btn-save').innerText = 'Salvar';
+            document.getElementById('house-form').classList.remove('hidden');
+            document.getElementById('house-custom-days').classList.add('hidden');
+            document.getElementById('house-custom-days').value = '';
+        }
+        function editHouseExpense(id) {
+            const h = store.household.find(x=>x.id===id);
+            if(!h) return;
+            editingHouseId = id;
+            document.getElementById('house-desc').value = h.name; document.getElementById('house-val').value = h.value; document.getElementById('house-rec').value = h.recurrence;
+            if (h.recurrence === 'custom') {
+                document.getElementById('house-custom-days').value = h.customDays;
+                document.getElementById('house-custom-days').classList.remove('hidden');
+            } else {
+                document.getElementById('house-custom-days').classList.add('hidden');
+            }
+            document.getElementById('house-btn-save').innerText = 'Atualizar';
+            document.getElementById('house-form').classList.remove('hidden');
+        }
+        function deleteHouseExpense(id) { if(confirm('Apagar?')) { store.household = store.household.filter(x=>x.id!==id); saveDB(); renderTools(); } }
+        
+        function addHouseExpense() {
+            const name = document.getElementById('house-desc').value;
+            const val = parseFloat(document.getElementById('house-val').value.replace(',','.'));
+            const rec = document.getElementById('house-rec').value;
+            let customDays = 0;
+            if (rec === 'custom') {
+                customDays = parseInt(document.getElementById('house-custom-days').value);
+                if (!customDays || customDays < 1) return alert('Informe a quantidade de dias');
+            }
+
+            if(!name || isNaN(val)) return alert('Dados inválidos');
+
+            if(editingHouseId) {
+                const idx = store.household.findIndex(x=>x.id===editingHouseId);
+                store.household[idx] = { ...store.household[idx], name, value: val, recurrence: rec, customDays: customDays };
+            } else {
+                store.household.push({ id: Date.now().toString(), name, value: val, recurrence: rec, customDays: customDays, nextDate: moment().format('YYYY-MM-DD') });
+            }
+            saveDB(); renderTools(); document.getElementById('house-form').classList.add('hidden');
+        }
+
+        function payHouseExpense(id) {
+            const h = store.household.find(x=>x.id===id);
+            if(confirm('Pagar e lançar saída?')) {
+                store.transactions.push({ id: Date.now().toString(), type: 'out', amount: h.value, category: 'Despesa Casa', desc: `Pgto: ${h.name}`, date: moment().format('YYYY-MM-DD'), isPending: false });
+                if(h.recurrence === 'once') store.household = store.household.filter(x=>x.id!==id);
+                else {
+                    let add = 0;
+                    if (h.recurrence === 'weekly') add = 7;
+                    else if (h.recurrence === 'monthly') add = 30;
+                    else if (h.recurrence === '3days') add = 3;
+                    else if (h.recurrence === 'custom') add = h.customDays;
+                    h.nextDate = moment(h.nextDate).add(add, 'days').format('YYYY-MM-DD');
+                }
+                saveDB(); renderTools(); showToast('Pago!');
+            }
+        }
+
+        function showHouseProjection() {
+            // Limits
+            const limits = {
+                week: moment().add(7, 'days'),
+                month: moment().add(30, 'days'),
+                quarter: moment().add(90, 'days'),
+                year: moment().add(365, 'days')
+            };
+            let totals = { week: 0, month: 0, quarter: 0, year: 0 };
+            const items = [];
+
+            store.household.forEach(h => {
+                let d = moment(h.nextDate);
+                let step = 0;
+                if(h.recurrence === 'weekly') step = 7;
+                else if(h.recurrence === 'monthly') step = 30;
+                else if(h.recurrence === '3days') step = 3;
+                else if(h.recurrence === 'custom') step = h.customDays;
+
+                while(d.isBefore(limits.year)) {
+                    if (d.isBefore(limits.week)) totals.week += h.value;
+                    if (d.isBefore(limits.month)) totals.month += h.value;
+                    if (d.isBefore(limits.quarter)) totals.quarter += h.value;
+                    totals.year += h.value;
+
+                    if(d.isBefore(limits.quarter)) {
+                        items.push({d: d.format('YYYY-MM-DD'), n: h.name, v: h.value});
+                    }
+
+                    if(h.recurrence === 'once') break;
+                    d.add(step, 'days');
+                }
+            });
+
+            openModal('Projeção Financeira Futura', `
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4 text-center">
+                    <div class="bg-dark-900 p-2 rounded border border-dark-700"><div class="text-[10px] text-gray-400 uppercase">7 Dias</div><div class="font-bold text-white">R$ ${totals.week.toFixed(2)}</div></div>
+                    <div class="bg-dark-900 p-2 rounded border border-dark-700"><div class="text-[10px] text-gray-400 uppercase">30 Dias</div><div class="font-bold text-white">R$ ${totals.month.toFixed(2)}</div></div>
+                    <div class="bg-dark-900 p-2 rounded border border-dark-700"><div class="text-[10px] text-gray-400 uppercase">90 Dias</div><div class="font-bold text-white">R$ ${totals.quarter.toFixed(2)}</div></div>
+                    <div class="bg-dark-900 p-2 rounded border border-dark-700"><div class="text-[10px] text-gray-400 uppercase">1 Ano</div><div class="font-bold text-white">R$ ${totals.year.toFixed(2)}</div></div>
+                </div>
+                <h5 class="text-xs font-bold text-gray-500 mb-2 uppercase border-b border-dark-700 pb-1">Detalhamento (Próx. 90 dias)</h5>
+                <div class="space-y-2 max-h-64 overflow-y-auto custom-scrollbar">${items.sort((a,b)=>moment(a.d).diff(moment(b.d))).map(x=>`<div class="flex justify-between border-b border-dark-700 p-1"><span class="text-gray-300 text-xs"><span class="font-mono text-gray-500 mr-2">${moment(x.d).format('DD/MM')}</span> ${x.n}</span> <span class="font-bold text-white text-xs">R$ ${x.v.toFixed(2)}</span></div>`).join('')}</div>
+            `);
+        }
+
+        function globalSearch(q) {
+            const el = document.getElementById('search-results');
+            if(!q) return el.classList.add('hidden');
+            const res = store.clients.filter(c=>c.name.toLowerCase().includes(q.toLowerCase()));
+            el.innerHTML = res.length ? res.map(c=>`<div onclick="editClient('${c.id}'); document.getElementById('search-results').classList.add('hidden')" class="p-3 hover:bg-dark-700 cursor-pointer border-b border-dark-700 text-white">${c.name}</div>`).join('') : '<div class="p-3 text-gray-500">Sem resultados</div>';
+            el.classList.remove('hidden');
+        }
+
+        // --- BACKUP ---
+        function renderSettings() {
+            document.getElementById('app-view').innerHTML = `
+                <div class="max-w-2xl mx-auto space-y-6 fade-in">
+                    <div class="bg-dark-800 p-6 rounded-xl border border-dark-700">
+                        <h3 class="font-bold text-lg mb-4 text-white">Dados</h3>
+                        <div class="flex gap-4"><button onclick="downloadBackup()" class="flex-1 bg-primary-600 hover:bg-primary-500 transition-colors p-3 rounded text-white">Backup JSON</button><label class="flex-1 bg-dark-700 hover:bg-dark-600 transition-colors p-3 rounded text-white text-center cursor-pointer">Restaurar <input type="file" onchange="restoreBackup(this)" class="hidden"></label></div>
+                    </div>
+                    <div class="bg-dark-800 p-6 rounded-xl border border-dark-700">
+                        <h3 class="font-bold text-lg mb-4 text-white">WhatsApp Template</h3>
+                        <textarea class="input-field h-32" onchange="store.settings.whatsappTemplate=this.value; saveDB()">${store.settings.whatsappTemplate}</textarea>
+                    </div>
+                    <div class="border border-red-900/50 bg-red-900/10 p-6 rounded-xl"><button onclick="if(confirm('Zerar tudo?')) { localStorage.removeItem(DB_KEY); location.reload(); }" class="text-red-500 text-xs underline hover:text-red-400 transition-colors">Factory Reset</button></div>
+                </div>
+            `;
+        }
+        function downloadBackup() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(store)], {type: "application/json"})); a.download = `BKP_${moment().format('YYYYMMDD')}.json`; a.click(); }
+        function restoreBackup(input) { const r = new FileReader(); r.onload = e => { try { store = JSON.parse(e.target.result); saveDB(); location.reload(); } catch(err){ alert('Erro'); } }; if(input.files[0]) r.readAsText(input.files[0]); }
+    </script>
+</body>
+</html>
